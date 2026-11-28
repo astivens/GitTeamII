@@ -6,6 +6,7 @@
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-7c5cff)](#generar-un-distribuible)
 [![Descargas](https://img.shields.io/badge/descargas-Linux%20%7C%20Windows-7c5cff)](#descargas)
 [![CI](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml/badge.svg)](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 [English](README.md) · **Español**
 
@@ -30,6 +31,7 @@ GitTeam es un gestor de tickets gratuito y local-first donde **cada ticket es un
 - [Desarrollo](#desarrollo)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Fuera de alcance](#fuera-de-alcance)
+- [Licencia](#licencia)
 - [Agradecimientos](#agradecimientos)
 
 ## Por qué otro gestor de tickets
@@ -273,6 +275,16 @@ public/                 Recursos estáticos
 - Adjuntos binarios.
 - Control de tiempo.
 - Un runner de tests para el frontend.
+
+## Licencia
+
+GitTeam es software libre, bajo la **GNU Affero General Public License, versión 3.0** (AGPL-3.0-only). El texto completo está en [LICENSE](LICENSE).
+
+La AGPL es la licencia copyleft pensada para los programas que se usan a través de una red. Pide algo puntual: **si ejecutás una versión modificada de GitTeam como servicio — un tablero hosteado, una API para que otros la usen — tenés que ofrecerles a esos usuarios el código fuente correspondiente.**
+
+Usar la app para vos o para tu equipo, y repartir el código con alguien, no requieren ningún trámite extra. La obligación aparece sólo cuando el software se convierte en un servicio para otra persona.
+
+Por qué esta licencia: todo el sentido de GitTeam es que el ticket sea un archivo Markdown plano dentro de un repositorio que es tuyo. La AGPL es lo que sostiene esa promesa si el software llega a hostearse por vos, en lugar de convertirse en un producto propietario con tus datos adentro.
 
 ## Agradecimientos
 

@@ -6,6 +6,7 @@
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-7c5cff)](#building-a-distributable)
 [![Downloads](https://img.shields.io/badge/downloads-Linux%20%7C%20Windows-7c5cff)](#downloads)
 [![CI](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml/badge.svg)](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 **English** · [Español](README.es.md)
 
@@ -30,6 +31,7 @@ GitTeam is a free, local-first ticket manager where **every ticket is a Markdown
 - [Development](#development)
 - [Project structure](#project-structure)
 - [Not in scope](#not-in-scope)
+- [License](#license)
 - [Acknowledgments](#acknowledgments)
 
 ## Why another ticket tracker
@@ -273,6 +275,16 @@ public/                 Static assets
 - Binary attachments.
 - Time tracking.
 - A frontend test runner for component internals: the interface is verified with `tsc` and a production build, and the Rust backend has a `cargo test` suite.
+
+## License
+
+GitTeam is free software, licensed under the **GNU Affero General Public License, version 3.0** (AGPL-3.0-only). The full text is in [LICENSE](LICENSE).
+
+The AGPL is the copyleft license built for programs that are used over a network. It asks for something specific: **if you run a modified GitTeam as a service — a hosted board, an API for other people to use — you have to offer those users the corresponding source of your version.**
+
+Running the app for yourself or your own team, and handing the source to someone else, need no extra ceremony. The obligation only appears when the software becomes a service for someone else.
+
+Why this license: the whole point of GitTeam is that the ticket is a plain Markdown file in a repository you own. AGPL is what keeps that promise if the software ever gets hosted for you, instead of becoming a proprietary product with your data inside.
 
 ## Acknowledgments
 

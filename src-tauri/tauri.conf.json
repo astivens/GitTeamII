@@ -27,6 +27,8 @@
     "shortDescription": "Local-first ticket manager where every ticket is a Markdown file in your own Git repository.",
     "longDescription": "GitTeam is a free, local-first ticket manager. A team collaborates by sharing a Git repository, asynchronously, the same way it shares code. The ticket is the file: YAML frontmatter plus a Markdown body, and the board is a view of that file rather than a record in a database.",
     "category": "DeveloperTool",
+    "license": "AGPL-3.0-only",
+    "licenseFile": "../LICENSE",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
