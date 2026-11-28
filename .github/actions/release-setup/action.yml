@@ -1,0 +1,31 @@
+# The toolchain setup that both release jobs need: the repository checkout,
+# pnpm, Node and the frozen-lockfile install.
+#
+# It lives here so the verify job and the build job cannot drift apart, and so
+# the supported Node version is stated in one place. Node 22 is the floor the
+# project supports (see the Requirements section of the README); Vite 8 does
+# not run on the versions below it.
+name: Release toolchain setup
+description: Checkout, pnpm, Node and the frontend dependencies for the release jobs.
+
+inputs:
+  node-version:
+    description: Node version used for the frontend build.
+    required: false
+    default: "22"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v5
+      with:
+        # The tag check needs the full history to resolve the tag and its commit.
+        fetch-depth: 0
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: pnpm
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
