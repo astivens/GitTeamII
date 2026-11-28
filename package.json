@@ -10,8 +10,6 @@
     "build:linux": "tauri build --bundles appimage",
     "build:macos": "tauri build --bundles app,dmg",
     "build:windows": "tauri build --bundles nsis,msi",
-    "release:linux": "tauri build --target x86_64-unknown-linux-gnu --bundles appimage",
-    "release:windows": "tauri build --target x86_64-pc-windows-msvc --bundles nsis,msi",
     "preview": "vite preview",
     "tauri": "tauri"
   },

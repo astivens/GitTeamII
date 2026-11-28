@@ -3,7 +3,8 @@
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Platforms](https://img.shields.io/badge/descargas-Linux%20%7C%20Windows-7c5cff)](#descargas)
+[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-7c5cff)](#generar-un-distribuible)
+[![Descargas](https://img.shields.io/badge/descargas-Linux%20%7C%20Windows-7c5cff)](#descargas)
 [![CI](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml/badge.svg)](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml)
 
 [English](README.md) · **Español**
@@ -101,9 +102,9 @@ Los instaladores precompilados se publican en la [página de releases de GitHub]
 
 | Plataforma | Archivo | Instalación |
 |---|---|---|
-| Linux x86_64 | `GitTeam_*_linux_x64_appimage.AppImage` | `chmod +x GitTeam_*.AppImage` y ejecutalo. No hace falta instalar nada. |
-| Windows x86_64 | `GitTeam_*_windows_x64_nsis_setup.exe` (NSIS) | Ejecutá el instalador. Es el recomendado: instala para el usuario actual y no pide permisos de administrador. |
-| Windows x86_64 | `GitTeam_*_windows_x64_msi.msi` (MSI) | Para despliegues gestionados. Necesita la característica opcional VBSCRIPT activada en Windows. |
+| Linux x86_64 | `GitTeam_*_linux_amd64.AppImage` | `chmod +x GitTeam_*.AppImage` y ejecutalo. No hace falta instalar nada. |
+| Windows x86_64 | `GitTeam_*_windows_x64_setup.exe` (NSIS) | Ejecutá el instalador. Es el recomendado: instala para el usuario actual y no pide permisos de administrador. El texto del instalador está en inglés y español. |
+| Windows x86_64 | `GitTeam_*_windows_x64.msi` (MSI) | Para despliegues gestionados. Solo en inglés. Necesita la característica opcional VBSCRIPT activada en Windows. |
 
 Los dos instaladores de Windows instalan WebView2 automáticamente si falta. En Windows 10 (desde la actualización de abril de 2018) y Windows 11, WebView2 ya viene con el sistema operativo.
 

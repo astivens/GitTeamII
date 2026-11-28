@@ -1,9 +1,10 @@
 # Publishes the installers for a tagged version as a GitHub Release.
 #
 # The tag is the source of truth: pushing `v0.1.0` builds Linux and Windows
-# binaries and attaches them to the release for that tag. The app version in
-# src-tauri/tauri.conf.json must match the tag, or the release would ship an
-# installer that claims a version it does not have.
+# binaries and attaches them to the release for that tag. The verify job
+# enforces that the app version in src-tauri/tauri.conf.json matches the tag,
+# because otherwise the release would ship an installer that claims a version
+# it does not have.
 name: Release
 
 on:
@@ -27,7 +28,7 @@ concurrency:
 jobs:
   # Same gate as CI: nothing gets packaged if the tests do not pass.
   verify:
-    name: Verify — type check and tests
+    name: Verify — version, type check and tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -40,11 +41,63 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      # The installer advertises the version in src-tauri/tauri.conf.json, and
+      # the release is filed under the tag. If the two disagree, the published
+      # assets claim a version they are not, so the release is refused here
+      # rather than after the packaging work is done.
+      - name: Check that the tag matches the app version
+        id: version
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          app_version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ -z "$app_version" ]; then
+            echo "::error::Could not read the app version from src-tauri/tauri.conf.json."
+            exit 1
+          fi
+          expected="v${app_version}"
+          if [ "$RELEASE_TAG" != "$expected" ]; then
+            echo "::error::Release tag '$RELEASE_TAG' does not match the app version '$app_version'."
+            echo "::error::Expected the tag to be '$expected'. Bump src-tauri/tauri.conf.json (and package.json, src-tauri/Cargo.toml) or tag a different version."
+            exit 1
+          fi
+          echo "Tag $RELEASE_TAG matches app version $app_version."
+          echo "app_version=$app_version" >> "$GITHUB_OUTPUT"
+          echo "app_version=$app_version" >> "$GITHUB_ENV"
+      # A manual dispatch may name a tag that does not exist yet. Publishing
+      # under it would create a release pointing at a commit nobody tagged, so
+      # the tag has to be present and has to point at the commit being built.
+      - name: Check that the tag exists and points at this commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if ! git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+            echo "::error::Tag '$RELEASE_TAG' does not exist. Push the tag before dispatching the release."
+            exit 1
+          fi
+          tagged_commit=$(git rev-list -n 1 "$RELEASE_TAG")
+          head_commit=$(git rev-parse HEAD)
+          if [ "$tagged_commit" != "$head_commit" ]; then
+            echo "::error::Tag '$RELEASE_TAG' points at $tagged_commit but this build is $head_commit."
+            echo "::error::Check out the tagged commit before dispatching the release."
+            exit 1
+          fi
+          echo "Tag $RELEASE_TAG points at the commit being built."
       - name: Type check
         run: pnpm exec tsc --noEmit
       - name: Rust tests
         working-directory: src-tauri
         run: cargo test --locked
+      # CI also gates on these two, so the release gate stays the same gate.
+      - name: Rust format
+        working-directory: src-tauri
+        run: cargo fmt --check
+      - name: Rust clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+    outputs:
+      app_version: ${{ steps.version.outputs.app_version }}
 
   build:
     name: Build ${{ matrix.name }}
@@ -103,9 +156,9 @@ jobs:
 
             | Platform | File | Notes |
             |---|---|---|
-            | Linux x86_64 | `GitTeam_<version>_linux_x64_appimage.AppImage` | Make it executable (`chmod +x`) and run it. Requires a Secret Service (GNOME Keyring or KWallet) to store the GitHub token. |
-            | Windows x86_64 | `GitTeam_<version>_windows_x64_nsis_setup.exe` (NSIS) | Recommended installer. Does not require administrator privileges. |
-            | Windows x86_64 | `GitTeam_<version>_windows_x64_msi.msi` (MSI) | For managed deployments. Requires the VBSCRIPT optional feature on Windows. |
+            | Linux x86_64 | `GitTeam_${{ needs.verify.outputs.app_version }}_linux_amd64.AppImage` | Make it executable (`chmod +x`) and run it. Requires a Secret Service (GNOME Keyring or KWallet) to store the GitHub token. |
+            | Windows x86_64 | `GitTeam_${{ needs.verify.outputs.app_version }}_windows_x64_setup.exe` (NSIS) | Recommended installer. Does not require administrator privileges. Installer text is available in English and Spanish. |
+            | Windows x86_64 | `GitTeam_${{ needs.verify.outputs.app_version }}_windows_x64.msi` (MSI) | For managed deployments. English only. Requires the VBSCRIPT optional feature on Windows. |
 
             These builds are not code-signed, so Windows SmartScreen shows an "unknown publisher" warning and Linux `apt` warns about an unverified package. Both are expected.
           releaseDraft: false
@@ -113,6 +166,11 @@ jobs:
           args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
           # The default asset names come from the Tauri CLI and do not say which
           # platform they are for ("amd64" vs "x64" is the only hint). The
-          # pattern puts the platform in the name, and [bundle] keeps every
-          # uploaded file unique when the assets sit side by side.
-          releaseAssetNamePattern: "GitTeam_[version]_[platform]_[arch]_[bundle][_setup].[ext]"
+          # pattern puts the platform in the name. [bundle] is left out on
+          # purpose: upstream advises it for releaseAssetNamePattern because
+          # it conflicts with [ext], and the extension already tells the
+          # bundles apart (AppImage, .exe, .msi).
+          #
+          # [arch] renders as "amd64" for the Linux AppImage and "x64" for the
+          # Windows bundles, which is what the action derives from the target.
+          releaseAssetNamePattern: "GitTeam_[version]_[platform]_[arch][_setup].[ext]"

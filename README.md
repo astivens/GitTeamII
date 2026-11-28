@@ -3,7 +3,8 @@
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Platforms](https://img.shields.io/badge/downloads-Linux%20%7C%20Windows-7c5cff)](#downloads)
+[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-7c5cff)](#building-a-distributable)
+[![Downloads](https://img.shields.io/badge/downloads-Linux%20%7C%20Windows-7c5cff)](#downloads)
 [![CI](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml/badge.svg)](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml)
 
 **English** · [Español](README.es.md)
@@ -99,9 +100,9 @@ Prebuilt installers are published on the [GitHub Releases page](https://github.c
 
 | Platform | File | Install |
 |---|---|---|
-| Linux x86_64 | `GitTeam_*_linux_x64_appimage.AppImage` | `chmod +x GitTeam_*.AppImage` and run it. No installation needed. |
-| Windows x86_64 | `GitTeam_*_windows_x64_nsis_setup.exe` (NSIS) | Run the installer. Recommended — it installs for the current user and needs no administrator rights. |
-| Windows x86_64 | `GitTeam_*_windows_x64_msi.msi` (MSI) | For managed deployments. Needs the VBSCRIPT optional feature enabled on Windows. |
+| Linux x86_64 | `GitTeam_*_linux_amd64.AppImage` | `chmod +x GitTeam_*.AppImage` and run it. No installation needed. |
+| Windows x86_64 | `GitTeam_*_windows_x64_setup.exe` (NSIS) | Run the installer. Recommended — it installs for the current user and needs no administrator rights. Installer text is in English and Spanish. |
+| Windows x86_64 | `GitTeam_*_windows_x64.msi` (MSI) | For managed deployments. English only. Needs the VBSCRIPT optional feature enabled on Windows. |
 
 Both Windows installers install WebView2 automatically if it is missing. On Windows 10 (April 2018 and later) and Windows 11, WebView2 already ships with the operating system.
 
