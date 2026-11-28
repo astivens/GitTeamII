@@ -22,7 +22,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  # Keyed on the release identity (the tag), not on github.ref: on a manual
+  # dispatch github.ref is the branch, so keying on it would serialize two
+  # different tags dispatched from the same branch and let a manual dispatch
+  # race a tag push for the same tag.
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -31,16 +35,7 @@ jobs:
     name: Verify — version, type check and tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/release-setup
       # The installer advertises the version in src-tauri/tauri.conf.json, and
       # the release is filed under the tag. If the two disagree, the published
       # assets claim a version they are not, so the release is refused here
@@ -116,9 +111,7 @@ jobs:
             target: x86_64-pc-windows-msvc
             bundles: nsis,msi
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
+      - uses: ./.github/actions/release-setup
       - name: Install Linux system dependencies
         if: runner.os == 'Linux'
         run: |
@@ -128,11 +121,6 @@ jobs:
             libgtk-3-dev libsoup-3.0-dev librsvg2-dev libayatana-appindicator3-dev \
             libxdo-dev libssl-dev libdbus-1-dev \
             file fuse patchelf
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -142,8 +130,6 @@ jobs:
         with:
           workspaces: src-tauri
           key: ${{ matrix.target }}
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
       - name: Build and publish release
         uses: tauri-apps/tauri-action@v1
         env:
@@ -158,7 +144,7 @@ jobs:
             |---|---|---|
             | Linux x86_64 | `GitTeam_${{ needs.verify.outputs.app_version }}_linux_amd64.AppImage` | Make it executable (`chmod +x`) and run it. Requires a Secret Service (GNOME Keyring or KWallet) to store the GitHub token. |
             | Windows x86_64 | `GitTeam_${{ needs.verify.outputs.app_version }}_windows_x64_setup.exe` (NSIS) | Recommended installer. Does not require administrator privileges. Installer text is available in English and Spanish. |
-            | Windows x86_64 | `GitTeam_${{ needs.verify.outputs.app_version }}_windows_x64.msi` (MSI) | For managed deployments. English only. Requires the VBSCRIPT optional feature on Windows. |
+            | Windows x86_64 | `GitTeam_${{ needs.verify.outputs.app_version }}_windows_x64.msi` (MSI) | For managed deployments. English only. |
 
             These builds are not code-signed, so Windows SmartScreen shows an "unknown publisher" warning and Linux `apt` warns about an unverified package. Both are expected.
           releaseDraft: false
@@ -166,11 +152,26 @@ jobs:
           args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
           # The default asset names come from the Tauri CLI and do not say which
           # platform they are for ("amd64" vs "x64" is the only hint). The
-          # pattern puts the platform in the name. [bundle] is left out on
-          # purpose: upstream advises it for releaseAssetNamePattern because
-          # it conflicts with [ext], and the extension already tells the
-          # bundles apart (AppImage, .exe, .msi).
+          # pattern puts the platform in the name, so the Linux and the Windows
+          # files are unambiguous when they sit side by side.
           #
-          # [arch] renders as "amd64" for the Linux AppImage and "x64" for the
-          # Windows bundles, which is what the action derives from the target.
-          releaseAssetNamePattern: "GitTeam_[version]_[platform]_[arch][_setup].[ext]"
+          # How each token resolves for this project's two targets:
+          #   [version]  0.1.0        from src-tauri/tauri.conf.json
+          #   [platform] linux | windows
+          #   [arch]     amd64 | x64  the action derives the AppImage arch as
+          #                           "amd64" and the Windows arch as "x64"
+          #   [_setup]   _setup | ""  only the NSIS bundle has the suffix
+          #   [ext]      .AppImage | .exe | .msi
+          # which gives:
+          #   GitTeam_0.1.0_linux_amd64.AppImage
+          #   GitTeam_0.1.0_windows_x64_setup.exe
+          #   GitTeam_0.1.0_windows_x64.msi
+          #
+          # [ext] already carries its own leading dot, so the pattern must not
+          # add one: the action uploads the rendered name verbatim, and a
+          # literal dot in front of [ext] would ship "..exe" on the release.
+          #
+          # [bundle] is left out on purpose: upstream advises it against
+          # releaseAssetNamePattern because it conflicts with [ext], and the
+          # extension already tells the bundles apart.
+          releaseAssetNamePattern: "GitTeam_[version]_[platform]_[arch][_setup][ext]"

@@ -40,7 +40,8 @@
         "languages": [
           "English",
           "Spanish"
-        ]
+        ],
+        "displayLanguageSelector": true
       },
       "wix": {
         "language": "en-US"

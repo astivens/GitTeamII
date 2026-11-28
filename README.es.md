@@ -104,9 +104,11 @@ Los instaladores precompilados se publican en la [página de releases de GitHub]
 |---|---|---|
 | Linux x86_64 | `GitTeam_*_linux_amd64.AppImage` | `chmod +x GitTeam_*.AppImage` y ejecutalo. No hace falta instalar nada. |
 | Windows x86_64 | `GitTeam_*_windows_x64_setup.exe` (NSIS) | Ejecutá el instalador. Es el recomendado: instala para el usuario actual y no pide permisos de administrador. El texto del instalador está en inglés y español. |
-| Windows x86_64 | `GitTeam_*_windows_x64.msi` (MSI) | Para despliegues gestionados. Solo en inglés. Necesita la característica opcional VBSCRIPT activada en Windows. |
+| Windows x86_64 | `GitTeam_*_windows_x64.msi` (MSI) | Para despliegues gestionados. Solo en inglés. |
 
-Los dos instaladores de Windows instalan WebView2 automáticamente si falta. En Windows 10 (desde la actualización de abril de 2018) y Windows 11, WebView2 ya viene con el sistema operativo.
+Los dos instaladores de Windows se diferencian en una cosa: el instalador NSIS viene en inglés y español, mientras que el MSI es solo en inglés. NSIS es el que hay que instalar a mano.
+
+Los dos instaladores de Windows instalan WebView2 automáticamente si falta, lo que necesita conexión a internet durante la instalación. En Windows 10 (desde la actualización de abril de 2018) y Windows 11, WebView2 ya viene con el sistema operativo.
 
 > **En Linux hace falta un Secret Service.** Guardar el token de GitHub usa el llavero del sistema operativo, que en Linux significa que GNOME Keyring o KWallet tiene que estar en ejecución. Sin eso la app arranca, pero no puede conservar el token entre sesiones.
 
