@@ -24,13 +24,29 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "shortDescription": "Local-first ticket manager where every ticket is a Markdown file in your own Git repository.",
+    "longDescription": "GitTeam is a free, local-first ticket manager where every ticket is a Markdown file inside a Git repository you own. There is no server to run, no account to create and no vendor database: a team collaborates by sharing that repository, asynchronously, the same way it shares code.",
+    "category": "DeveloperTool",
+    "copyright": "GitTeam",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Spanish"
+        ]
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    }
   },
   "plugins": {
     "deep-link": {

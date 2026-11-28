@@ -1,0 +1,118 @@
+# Publishes the installers for a tagged version as a GitHub Release.
+#
+# The tag is the source of truth: pushing `v0.1.0` builds Linux and Windows
+# binaries and attaches them to the release for that tag. The app version in
+# src-tauri/tauri.conf.json must match the tag, or the release would ship an
+# installer that claims a version it does not have.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and publish (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Same gate as CI: nothing gets packaged if the tests do not pass.
+  verify:
+    name: Verify — type check and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm exec tsc --noEmit
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test --locked
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: verify
+    runs-on: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux (x86_64)
+            platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bundles: appimage
+          - name: Windows (x86_64)
+            platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis,msi
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config cmake libwebkit2gtk-4.1-dev \
+            libgtk-3-dev libsoup-3.0-dev librsvg2-dev libayatana-appindicator3-dev \
+            libxdo-dev libssl-dev libdbus-1-dev \
+            file fuse patchelf
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ${{ matrix.target }}
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build and publish release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ inputs.tag || github.ref_name }}
+          releaseName: GitTeam ${{ inputs.tag || github.ref_name }}
+          releaseBody: |
+            Download the installer for your platform:
+
+            | Platform | File | Notes |
+            |---|---|---|
+            | Linux x86_64 | `GitTeam_<version>_linux_x64_appimage.AppImage` | Make it executable (`chmod +x`) and run it. Requires a Secret Service (GNOME Keyring or KWallet) to store the GitHub token. |
+            | Windows x86_64 | `GitTeam_<version>_windows_x64_nsis_setup.exe` (NSIS) | Recommended installer. Does not require administrator privileges. |
+            | Windows x86_64 | `GitTeam_<version>_windows_x64_msi.msi` (MSI) | For managed deployments. Requires the VBSCRIPT optional feature on Windows. |
+
+            These builds are not code-signed, so Windows SmartScreen shows an "unknown publisher" warning and Linux `apt` warns about an unverified package. Both are expected.
+          releaseDraft: false
+          prerelease: false
+          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+          # The default asset names come from the Tauri CLI and do not say which
+          # platform they are for ("amd64" vs "x64" is the only hint). The
+          # pattern puts the platform in the name, and [bundle] keeps every
+          # uploaded file unique when the assets sit side by side.
+          releaseAssetNamePattern: "GitTeam_[version]_[platform]_[arch]_[bundle][_setup].[ext]"

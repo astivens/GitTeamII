@@ -3,7 +3,7 @@
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-7c5cff)](#building-a-distributable)
+[![Platforms](https://img.shields.io/badge/downloads-Linux%20%7C%20Windows-7c5cff)](#downloads)
 [![CI](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml/badge.svg)](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml)
 
 **English** · [Español](README.es.md)
@@ -18,6 +18,7 @@ GitTeam is a free, local-first ticket manager where **every ticket is a Markdown
 - [Features](#features)
 - [How collaboration works](#how-collaboration-works)
 - [Requirements](#requirements)
+- [Downloads](#downloads)
 - [Getting started](#getting-started)
 - [Using the app](#using-the-app)
 - [Where your data lives](#where-your-data-lives)
@@ -92,7 +93,27 @@ sudo pacman -S --needed base-devel pkgconf cmake webkit2gtk-4.1 gtk3 \
 
 macOS needs Xcode Command Line Tools. Windows needs the MSVC build tools and WebView2 (preinstalled on current Windows).
 
+## Downloads
+
+Prebuilt installers are published on the [GitHub Releases page](https://github.com/astivens/GitTeamII/releases). Grab the latest release and pick the file for your platform:
+
+| Platform | File | Install |
+|---|---|---|
+| Linux x86_64 | `GitTeam_*_linux_x64_appimage.AppImage` | `chmod +x GitTeam_*.AppImage` and run it. No installation needed. |
+| Windows x86_64 | `GitTeam_*_windows_x64_nsis_setup.exe` (NSIS) | Run the installer. Recommended — it installs for the current user and needs no administrator rights. |
+| Windows x86_64 | `GitTeam_*_windows_x64_msi.msi` (MSI) | For managed deployments. Needs the VBSCRIPT optional feature enabled on Windows. |
+
+Both Windows installers install WebView2 automatically if it is missing. On Windows 10 (April 2018 and later) and Windows 11, WebView2 already ships with the operating system.
+
+> **Linux needs a Secret Service.** Storing the GitHub token uses the OS keyring, which on Linux means GNOME Keyring or KWallet has to be running. Without it the app starts, but it cannot keep the token between sessions.
+
+The installers are unsigned, so Windows SmartScreen will show an "unknown publisher" warning and Linux `apt` will warn about an unverified package. Both are expected for a project without a code-signing certificate.
+
+macOS is not published yet. To build it yourself, see [Building a distributable](#building-a-distributable).
+
 ## Getting started
+
+If you would rather build from source:
 
 ```bash
 git clone https://github.com/astivens/GitTeamII.git

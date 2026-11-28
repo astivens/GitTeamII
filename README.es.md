@@ -3,7 +3,7 @@
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-7c5cff)](#generar-un-distribuible)
+[![Platforms](https://img.shields.io/badge/descargas-Linux%20%7C%20Windows-7c5cff)](#descargas)
 [![CI](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml/badge.svg)](https://github.com/astivens/GitTeamII/actions/workflows/ci.yml)
 
 [English](README.md) · **Español**
@@ -18,6 +18,7 @@ GitTeam es un gestor de tickets gratuito y local-first donde **cada ticket es un
 - [Características](#características)
 - [Cómo funciona la colaboración](#cómo-funciona-la-colaboración)
 - [Requisitos](#requisitos)
+- [Descargas](#descargas)
 - [Puesta en marcha](#puesta-en-marcha)
 - [Uso de la aplicación](#uso-de-la-aplicación)
 - [Dónde viven tus datos](#dónde-viven-tus-datos)
@@ -94,7 +95,27 @@ En macOS hacen falta las Command Line Tools de Xcode. En Windows, las herramient
 
 En Linux, guardar el token necesita un Secret Service en ejecución — GNOME Keyring o KWallet — y la compilación enlaza contra `libdbus` (`apt install libdbus-1-dev` cuando faltan las cabeceras).
 
+## Descargas
+
+Los instaladores precompilados se publican en la [página de releases de GitHub](https://github.com/astivens/GitTeamII/releases). Bajá el último release y elegí el archivo de tu plataforma:
+
+| Plataforma | Archivo | Instalación |
+|---|---|---|
+| Linux x86_64 | `GitTeam_*_linux_x64_appimage.AppImage` | `chmod +x GitTeam_*.AppImage` y ejecutalo. No hace falta instalar nada. |
+| Windows x86_64 | `GitTeam_*_windows_x64_nsis_setup.exe` (NSIS) | Ejecutá el instalador. Es el recomendado: instala para el usuario actual y no pide permisos de administrador. |
+| Windows x86_64 | `GitTeam_*_windows_x64_msi.msi` (MSI) | Para despliegues gestionados. Necesita la característica opcional VBSCRIPT activada en Windows. |
+
+Los dos instaladores de Windows instalan WebView2 automáticamente si falta. En Windows 10 (desde la actualización de abril de 2018) y Windows 11, WebView2 ya viene con el sistema operativo.
+
+> **En Linux hace falta un Secret Service.** Guardar el token de GitHub usa el llavero del sistema operativo, que en Linux significa que GNOME Keyring o KWallet tiene que estar en ejecución. Sin eso la app arranca, pero no puede conservar el token entre sesiones.
+
+Los instaladores no están firmados, así que SmartScreen de Windows va a mostrar un aviso de "editor desconocido" y `apt` en Linux va a advertir sobre un paquete sin verificar. Las dos cosas son esperadas en un proyecto sin certificado de firma.
+
+macOS todavía no se publica. Si querés compilarlo vos, mirá [Generar un distribuible](#generar-un-distribuible).
+
 ## Puesta en marcha
+
+Si preferís compilar desde el código:
 
 ```bash
 git clone https://github.com/astivens/GitTeamII.git
