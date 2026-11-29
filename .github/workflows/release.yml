@@ -43,6 +43,14 @@ jobs:
           # The tag check needs the full history to resolve the tag and its commit.
           fetch-depth: 0
       - uses: ./.github/actions/release-setup
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
       # The installer advertises the version in src-tauri/tauri.conf.json, and
       # the release is filed under the tag. If the two disagree, the published
       # assets claim a version they are not, so the release is refused here
@@ -125,15 +133,6 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/release-setup
-      - name: Install Linux system dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config cmake libwebkit2gtk-4.1-dev \
-            libgtk-3-dev libsoup-3.0-dev librsvg2-dev libayatana-appindicator3-dev \
-            libxdo-dev libssl-dev libdbus-1-dev \
-            file fuse patchelf
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:

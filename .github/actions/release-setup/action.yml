@@ -1,5 +1,5 @@
-# The toolchain setup that both release jobs need: pnpm, Node and the
-# frozen-lockfile install.
+# The toolchain setup that both release jobs need: the system libraries, pnpm,
+# Node and the frozen-lockfile install.
 #
 # It lives here so the verify job and the build job cannot drift apart, and so
 # the supported Node version is stated in one place. Node 22 is the floor the
@@ -10,7 +10,7 @@
 # disk to resolve the local action path, so the repository has to be cloned
 # before this action can run: each job does its own checkout first.
 name: Release toolchain setup
-description: pnpm, Node and the frontend dependencies for the release jobs.
+description: System libraries, pnpm, Node and the frontend dependencies for the release jobs.
 
 inputs:
   node-version:
@@ -21,6 +21,20 @@ inputs:
 runs:
   using: composite
   steps:
+    # The Tauri backend links against GTK and WebKit, so the system libraries
+    # have to be present before cargo can compile anything - not only for the
+    # bundling step, but for `cargo test` in the verify job as well. `file`,
+    # `fuse` and `patchelf` are what the AppImage bundler needs.
+    - name: Install Linux system dependencies
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          build-essential pkg-config cmake libwebkit2gtk-4.1-dev \
+          libgtk-3-dev libsoup-3.0-dev librsvg2-dev libayatana-appindicator3-dev \
+          libxdo-dev libssl-dev libdbus-1-dev \
+          file fuse patchelf
     - uses: pnpm/action-setup@v4
     - uses: actions/setup-node@v4
       with:
