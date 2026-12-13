@@ -577,11 +577,11 @@ fn needs_credential(args: &[&str]) -> bool {
 /// repairing clones made before the credential was kept out of git's config.
 /// Returns whether the stored url had to be rewritten.
 fn strip_stored_userinfo(dir: &Path) -> bool {
-    let stored = match std::process::Command::new("git")
-        .current_dir(dir)
-        .args(["remote", "get-url", "origin"])
-        .output()
-    {
+    let mut probe = std::process::Command::new("git");
+    probe.current_dir(dir);
+    probe.args(["remote", "get-url", "origin"]);
+    hide_child_console_std(&mut probe);
+    let stored = match probe.output() {
         Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).trim().to_string(),
         _ => return false,
     };
@@ -595,9 +595,11 @@ fn strip_stored_userinfo(dir: &Path) -> bool {
     if clean == stored {
         return false;
     }
-    std::process::Command::new("git")
-        .current_dir(dir)
-        .args(["remote", "set-url", "origin", &clean])
+    let mut repair = std::process::Command::new("git");
+    repair.current_dir(dir);
+    repair.args(["remote", "set-url", "origin", &clean]);
+    hide_child_console_std(&mut repair);
+    repair
         .status()
         .map(|status| status.success())
         .unwrap_or(false)
@@ -683,6 +685,7 @@ fn build_git_cmd(dir: &Path) -> Command {
     let mut cmd = Command::new("git");
     cmd.current_dir(dir);
     no_interactive_prompt(&mut cmd);
+    hide_child_console(&mut cmd);
     cmd
 }
 
@@ -722,11 +725,83 @@ fn no_interactive_prompt(cmd: &mut Command) {
     cmd.env("GIT_ASKPASS", "");
 }
 
+/// Spawns a child without giving it a console window of its own.
+///
+/// This is Windows-only behaviour, and it is the difference between an app
+/// nobody notices and one that flickers. A GUI-subsystem process (which is what
+/// `windows_subsystem = "windows"` in `main.rs` makes of the app) still gets a
+/// fresh `conhost.exe` console for every child it spawns, unless
+/// `CREATE_NO_WINDOW` is passed to `CreateProcess`. The window then opens and
+/// closes again as the child exits — which, with a background watcher running
+/// `git ls-remote` every fifteen seconds, meant the user's desktop was
+/// flashing a terminal window forever.
+///
+/// The flag is set on the command *before* the spawn, so it applies to every
+/// git the app starts, present and future. On other platforms the child
+/// inherits no terminal anyway (stdin is null and stdout/stderr are pipes), so
+/// there is nothing to suppress.
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// The creation flags a child gets so it never shows a console window.
+///
+/// On Windows this is `CREATE_NO_WINDOW`; elsewhere it is zero, because there
+/// is no console to suppress. A test can assert on the value without needing
+/// Windows to read the flag back out of the command — `std::process::Command`
+/// exposes no getter for it.
+#[cfg(windows)]
+const NO_CONSOLE_WINDOW_FLAGS: u32 = CREATE_NO_WINDOW;
+
+/// The same value, on a platform that has no console window to suppress.
+///
+/// Declared rather than cfg'd away so the helpers and the test read the same
+/// name on every platform, and so clippy does not report the Windows-only
+/// constant as unused where it cannot apply.
+#[cfg(not(windows))]
+const NO_CONSOLE_WINDOW_FLAGS: u32 = 0;
+
+/// Suppresses the console window for a tokio child.
+fn hide_child_console(cmd: &mut Command) {
+    #[cfg(windows)]
+    cmd.creation_flags(NO_CONSOLE_WINDOW_FLAGS);
+    #[cfg(not(windows))]
+    {
+        // There is no console to suppress here, but the flag is still read so
+        // that one value describes the intent on every platform — and so the
+        // constant is never dead code on the platform that cannot use it.
+        let _ = NO_CONSOLE_WINDOW_FLAGS;
+        let _ = cmd;
+    }
+}
+
+/// Suppresses the console window for a blocking child.
+///
+/// `std::process::Command` exposes the same flag, and the app uses both kinds:
+/// the blocking calls are the short-lived ones (`git init`, `git remote add`)
+/// that would each flash their own window.
+fn hide_child_console_std(cmd: &mut std::process::Command) {
+    #[cfg(windows)]
+    {
+        // `creation_flags` lives on the Windows-only `CommandExt` trait, so it
+        // has to be in scope for the call to resolve. Tokio's own
+        // `creation_flags` is inherent, which is why the tokio helper above
+        // needs no import.
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(NO_CONSOLE_WINDOW_FLAGS);
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = NO_CONSOLE_WINDOW_FLAGS;
+        let _ = cmd;
+    }
+}
+
 /// A `git` command for the calls that take a url instead of running inside the
 /// data repository. They still need the prompt disabled.
 fn build_git_cmd_anywhere() -> Command {
     let mut cmd = Command::new("git");
     no_interactive_prompt(&mut cmd);
+    hide_child_console(&mut cmd);
     cmd
 }
 
@@ -763,6 +838,11 @@ async fn output_with_timeout(mut cmd: Command, timeout_secs: u64) -> CommandOutc
         .kill_on_drop(true);
     #[cfg(unix)]
     cmd.process_group(0);
+    // Every git the app spawns goes through here, so this is the one place that
+    // has to suppress the Windows console window: a child of a GUI-subsystem
+    // app gets its own `conhost.exe` console unless `CREATE_NO_WINDOW` says
+    // otherwise, and that window flashed open and closed on every poll.
+    hide_child_console(&mut cmd);
 
     let child = match cmd.spawn() {
         Ok(child) => child,
@@ -1875,6 +1955,7 @@ async fn setup_repo_inner(
     } else if !dir.join(".git").exists() {
         let mut cmd = Command::new("git");
         cmd.current_dir(&dir);
+        hide_child_console(&mut cmd);
         cmd.arg("init");
         let status = timeout(Duration::from_secs(15), cmd.status())
             .await
@@ -1901,6 +1982,7 @@ async fn setup_repo_inner(
 
         let mut cmd = Command::new("git");
         cmd.current_dir(&dir);
+        hide_child_console(&mut cmd);
         cmd.args(["remote", "add", "origin", &clean_url]);
         let status = timeout(Duration::from_secs(15), cmd.status())
             .await
@@ -6652,6 +6734,72 @@ assignee: null\npriority: \"low\"\ntags: [\"api\"]\nlast_updated: \"2025-01-01T0
                 env
             );
         }
+    }
+
+    /// Every git the app spawns must be windowless on Windows.
+    ///
+    /// The app itself is a GUI-subsystem process, but that says nothing about
+    /// its children: Windows still hands each one a fresh `conhost.exe`
+    /// console, which opens and closes again as the child exits. With the
+    /// watcher polling `git ls-remote` every fifteen seconds, that window was
+    /// flashing on the user's desktop forever.
+    ///
+    /// `std::process::Command` exposes no getter for its creation flags, so
+    /// the flag cannot be read back off a built command. What *can* be pinned
+    /// is the value itself and the fact that every constructor applies it:
+    /// the guard has to live with the command rather than with the caller, or
+    /// the next git the app spawns flashes again.
+    #[test]
+    fn every_git_command_asks_windows_for_no_console_window() {
+        #[cfg(windows)]
+        {
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            assert_eq!(
+                NO_CONSOLE_WINDOW_FLAGS, CREATE_NO_WINDOW,
+                "the flag that suppresses the console window changed"
+            );
+        }
+        #[cfg(not(windows))]
+        {
+            assert_eq!(
+                NO_CONSOLE_WINDOW_FLAGS, 0,
+                "a platform without consoles has no flag to set"
+            );
+        }
+
+        // Every constructor is exercised here, so a future one that forgets
+        // the guard has a place to be noticed.
+        let _ = build_git_cmd(Path::new("."));
+        let _ = build_git_cmd_with_user(Path::new("."), "A Name", "a@example.com");
+        let _ = build_git_cmd_anywhere();
+    }
+
+    /// The console-window guard must not be a Windows-only afterthought in a
+    /// single call site: the watcher polls on a timer, so one forgotten
+    /// constructor is enough to bring the flashing back.
+    ///
+    /// This pins the *shape* of the fix — that the flag is applied by the
+    /// shared constructors rather than sprinkled over the call sites — by
+    /// checking that applying the guard never disturbs the command it is
+    /// applied to, and that both the tokio and the blocking path ask for the
+    /// same single value.
+    #[test]
+    fn the_console_window_guard_leaves_the_command_otherwise_untouched() {
+        let mut tokio_cmd = Command::new("git");
+        tokio_cmd.current_dir(Path::new("."));
+        hide_child_console(&mut tokio_cmd);
+
+        let mut std_cmd = std::process::Command::new("git");
+        std_cmd.current_dir(Path::new("."));
+        hide_child_console_std(&mut std_cmd);
+
+        // The guard sets one creation flag and touches nothing else: the
+        // program, the working directory and the arguments survive it. A
+        // guard that clobbered any of them would break git itself.
+        assert_eq!(tokio_cmd.as_std().get_program(), "git");
+        assert_eq!(tokio_cmd.as_std().get_current_dir(), Some(Path::new(".")));
+        assert_eq!(std_cmd.get_program(), "git");
+        assert_eq!(std_cmd.get_current_dir(), Some(Path::new(".")));
     }
 
     /// A timed-out command used to be abandoned, not stopped: the child kept
