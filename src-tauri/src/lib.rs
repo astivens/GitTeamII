@@ -761,6 +761,12 @@ const NO_CONSOLE_WINDOW_FLAGS: u32 = CREATE_NO_WINDOW;
 const NO_CONSOLE_WINDOW_FLAGS: u32 = 0;
 
 /// Suppresses the console window for a tokio child.
+///
+/// Note that `creation_flags` *replaces* the flags on the command rather than
+/// adding to them (rust-lang/rust#96794 asks for a getter for exactly that
+/// reason). Applying this twice is harmless because both calls ask for the
+/// same value, but anything else that sets a creation flag on a git command
+/// afterwards would drop the no-window flag and bring the flashing back.
 fn hide_child_console(cmd: &mut Command) {
     #[cfg(windows)]
     cmd.creation_flags(NO_CONSOLE_WINDOW_FLAGS);
